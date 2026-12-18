@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Duel Kartu Senja</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:"Segoe UI",system-ui,sans-serif; }
+  body { width:1060px; height:760px; margin:0 auto; overflow:hidden; color:#fff7ea;
+    background:linear-gradient(180deg,#2b1a3e 0%,#6d2b4f 34%,#c65d3b 62%,#e89b4e 82%,#3a2340 100%); }
+  #sun { position:absolute; left:50%; top:300px; width:340px; height:340px; margin-left:-170px;
+    border-radius:50%; background:radial-gradient(circle,#ffe9a8 0%,#ffb347 55%,rgba(255,140,60,0) 72%); opacity:.85; }
+  #wrap { position:relative; height:760px; display:flex; flex-direction:column; padding:14px 28px 12px; }
+  header { display:flex; justify-content:space-between; align-items:center; }
+  h1.logo { font-size:30px; letter-spacing:1px; text-shadow:0 2px 10px rgba(0,0,0,.55); }
+  h1.logo span { color:#ffd98a; }
+  #scorebar { display:flex; gap:12px; font-size:17px; font-weight:700; }
+  .pill { background:rgba(30,14,38,.62); border:1px solid rgba(255,217,138,.55); border-radius:999px; padding:7px 16px; }
+  .pill b { color:#ffd98a; }
+  .handlabel { text-align:center; font-size:15px; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+    text-shadow:0 1px 6px rgba(0,0,0,.7); margin:6px 0 4px; }
+  .hand { display:flex; justify-content:center; gap:14px; min-height:118px; }
+  .card { width:84px; height:118px; background:linear-gradient(160deg,#ffffff,#f3ead9); border-radius:12px;
+    box-shadow:0 6px 16px rgba(0,0,0,.45); position:relative; color:#1c1c28; flex:none; }
+  .card .corner { position:absolute; top:6px; left:9px; font-size:21px; font-weight:800; line-height:1.05; text-align:center; }
+  .card .corner.br { top:auto; left:auto; bottom:6px; right:9px; transform:rotate(180deg); }
+  .card .pip { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:52px; }
+  .red { color:#c0392b; } .black { color:#1c1c28; }
+  .back { background:repeating-linear-gradient(45deg,#7a2e4d 0 10px,#93395e 10px 20px); border:4px solid #ffe9c4; }
+  .back::after { content:"☀"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:40px; color:#ffd98a; }
+  #playerHand .card { cursor:pointer; transition:transform .15s ease, box-shadow .15s ease; }
+  #playerHand .card:hover { transform:translateY(-16px); box-shadow:0 16px 24px rgba(0,0,0,.5); }
+  #playerHand .card.disabled { cursor:default; opacity:.75; }
+  #playerHand .card.disabled:hover { transform:none; }
+  #table { flex:1; display:flex; align-items:center; justify-content:center; gap:70px; }
+  .slot { text-align:center; }
+  .slot .who { font-size:15px; font-weight:800; letter-spacing:2px; text-transform:uppercase; margin-bottom:8px;
+    text-shadow:0 1px 6px rgba(0,0,0,.75); }
+  .slot .card { width:104px; height:146px; margin:0 auto; }
+  .slot .card .pip { font-size:66px; }
+  .slot .card .corner { font-size:25px; }
+  .empty { width:104px; height:146px; border:3px dashed rgba(255,233,196,.65); border-radius:12px; margin:0 auto;
+    display:flex; align-items:center; justify-content:center; font-size:34px; color:rgba(255,233,196,.8);
+    background:rgba(30,14,38,.28); }
+  #vs { font-size:40px; font-weight:900; color:#ffd98a; text-shadow:0 3px 12px rgba(0,0,0,.65); }
+  .winner { outline:4px solid #ffd23f; outline-offset:3px; }
+  #log { text-align:center; font-size:20px; font-weight:700; min-height:30px; text-shadow:0 2px 8px rgba(0,0,0,.7); }
+  .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; background:rgba(24,10,34,.55); padding:40px; z-index:5; }
+  .overlay h2 { font-size:64px; letter-spacing:2px; text-shadow:0 4px 18px rgba(0,0,0,.7); }
+  .overlay h2 span { color:#ffd98a; }
+  .overlay p { font-size:20px; line-height:1.55; max-width:640px; margin:18px 0 26px; text-shadow:0 2px 8px rgba(0,0,0,.8); }
+  .bigbtn { font-size:24px; font-weight:800; color:#3a1c10; background:linear-gradient(180deg,#ffd98a,#f39c3c);
+    border:none; border-radius:999px; padding:15px 52px; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5); }
+  .bigbtn:hover { filter:brightness(1.08); }
+  .hidden { display:none !important; }
+  .suits { font-size:30px; letter-spacing:14px; margin-top:22px; }
+</style>
+</head>
+<body>
+<div id="sun"></div>
+<div id="wrap">
+  <header>
+    <h1 class="logo">Duel Kartu <span>Senja</span></h1>
+    <div id="scorebar">
+      <div class="pill">Ronde <b id="roundNow">1</b>/5</div>
+      <div class="pill">Kamu <b id="scoreYou">0</b> — <b id="scoreAi">0</b> Lawan</div>
+      <div class="pill">Nyawa <b id="lives">❤️❤️❤️</b></div>
+    </div>
+  </header>
+
+  <div class="handlabel">Lawan · Sang Penjaga Senja</div>
+  <div class="hand" id="aiHand"></div>
+
+  <div id="table">
+    <div class="slot"><div class="who">Kartu Lawan</div><div id="aiSlot"></div></div>
+    <div id="vs">VS</div>
+    <div class="slot"><div class="who">Kartumu</div><div id="youSlot"></div></div>
+  </div>
+
+  <div id="log">Pilih satu kartu dari tanganmu untuk memulai ronde.</div>
+
+  <div class="handlabel">Tanganmu · klik kartu untuk main</div>
+  <div class="hand" id="playerHand"></div>
+</div>
+
+<div class="overlay" id="titleScreen">
+  <h2>Duel Kartu <span>Senja</span></h2>
+  <p>Di beranda warung kopi, saat matahari tenggelam, Sang Penjaga Senja menantangmu adu kartu.
+     Kamu dan lawan masing-masing memegang 5 kartu. Tiap ronde, mainkan satu kartu — kartu lebih
+     tinggi menang ronde, seri tidak ada poin. Menangkan ronde terbanyak dalam 5 ronde, dan jaga
+     3 nyawamu: kalah ronde berarti kehilangan satu nyawa!</p>
+  <button class="bigbtn" id="startBtn">▶ Mulai Duel</button>
+  <div class="suits">♠ <span style="color:#ff8f7d">♥</span> <span style="color:#ff8f7d">♦</span> ♣</div>
+</div>
+
+<div class="overlay hidden" id="endScreen">
+  <h2 id="endTitle">Kamu <span>Menang!</span></h2>
+  <p id="endText"></p>
+  <button class="bigbtn" id="againBtn">↻ Main Lagi</button>
+  <div class="suits">♠ <span style="color:#ff8f7d">♥</span> <span style="color:#ff8f7d">♦</span> ♣</div>
+</div>
+
+<script>
+"use strict";
+const params = new URLSearchParams(location.search);
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let seed = parseInt(params.get("seed") || "", 10);
+if (!Number.isFinite(seed)) seed = Math.floor(Math.random() * 1e9);
+const rand = mulberry32(seed);
+
+const SUITS = ["♠","♥","♦","♣"];
+const RANKS = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
+let player = [], ai = [], round = 1, scoreYou = 0, scoreAi = 0, lives = 3, busy = false, matchOver = false;
+
+function buildDeck(){
+  const deck = [];
+  for (const s of SUITS) for (let i = 0; i < RANKS.length; i++)
+    deck.push({ suit:s, rank:RANKS[i], value:i + 2, red:(s === "♥" || s === "♦") });
+  for (let i = deck.length - 1; i > 0; i--){
+    const j = Math.floor(rand() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+function cardHTML(c, extra){
+  const cls = c.red ? "red" : "black";
+  return '<div class="card ' + cls + (extra || "") + '">' +
+    '<div class="corner">' + c.rank + '<br>' + c.suit + '</div>' +
+    '<div class="pip">' + c.suit + '</div>' +
+    '<div class="corner br">' + c.rank + '<br>' + c.suit + '</div></div>';
+}
+function render(){
+  document.getElementById("roundNow").textContent = Math.min(round, 5);
+  document.getElementById("scoreYou").textContent = scoreYou;
+  document.getElementById("scoreAi").textContent = scoreAi;
+  document.getElementById("lives").textContent = "❤️".repeat(Math.max(lives,0)) + "🖤".repeat(Math.max(3-lives,0));
+  document.getElementById("aiHand").innerHTML =
+    ai.map(() => '<div class="card back"></div>').join("");
+  document.getElementById("playerHand").innerHTML =
+    player.map((c,i) => cardHTML(c, busy || matchOver ? " disabled" : "")).join("");
+  [...document.getElementById("playerHand").children].forEach((el,i) => {
+    el.addEventListener("click", () => playCard(i));
+  });
+}
+function setSlots(youCard, aiCard, youWin, aiWin){
+  document.getElementById("youSlot").innerHTML =
+    youCard ? cardHTML(youCard, youWin ? " winner" : "") : '<div class="empty">?</div>';
+  document.getElementById("aiSlot").innerHTML =
+    aiCard ? cardHTML(aiCard, aiWin ? " winner" : "") : '<div class="empty">?</div>';
+}
+function setLog(t){ document.getElementById("log").textContent = t; }
+
+function newMatch(){
+  const deck = buildDeck();
+  player = deck.slice(0,5); ai = deck.slice(5,10);
+  round = 1; scoreYou = 0; scoreAi = 0; lives = 3; busy = false; matchOver = false;
+  setSlots(null, null, false, false);
+  setLog("Pilih satu kartu dari tanganmu untuk memulai ronde.");
+  render();
+}
+function aiPick(){
+  // Lawan membalas dengan kartu acak, kadang menyimpan kartu tertinggi untuk ronde akhir.
+  let idx = Math.floor(rand() * ai.length);
+  if (round >= 4) idx = ai.indexOf(ai.reduce((a,b) => b.value > a.value ? b : a));
+  return idx;
+}
+function playCard(i){
+  if (busy || matchOver || !player[i]) return;
+  busy = true;
+  const you = player.splice(i,1)[0];
+  const aiCard = ai.splice(aiPick(),1)[0];
+  let msg;
+  if (you.value > aiCard.value){ scoreYou++; msg = "🎉 " + you.rank + you.suit + " mengalahkan " + aiCard.rank + aiCard.suit + " — ronde ini milikmu!"; }
+  else if (you.value < aiCard.value){ scoreAi++; lives--; msg = "💥 " + aiCard.rank + aiCard.suit + " lawan lebih tinggi dari " + you.rank + you.suit + " — nyawa berkurang!"; }
+  else msg = "🤝 Sama-sama " + you.rank + " — seri, tidak ada poin ronde ini.";
+  setSlots(you, aiCard, you.value > aiCard.value, aiCard.value > you.value);
+  setLog(msg);
+  render();
+  setTimeout(() => {
+    if (lives <= 0 || round >= 5) return endMatch();
+    round++; busy = false;
+    setSlots(null, null, false, false);
+    setLog("Ronde " + round + " — pilih kartu berikutnya.");
+    render();
+  }, 1500);
+}
+function endMatch(){
+  matchOver = true; busy = false; render();
+  const won = lives > 0 && scoreYou > scoreAi;
+  const draw = lives > 0 && scoreYou === scoreAi;
+  document.getElementById("endTitle").innerHTML =
+    won ? "Kamu <span>Menang!</span> 🏆" : draw ? "Hasilnya <span>Seri!</span> 🤝" : "Kamu <span>Kalah</span> 🌇";
+  document.getElementById("endText").textContent =
+    (won ? "Sang Penjaga Senja mengangguk hormat — malam ini meja warung kopi milikmu. "
+         : draw ? "Matahari tenggelam tanpa pemenang. Sang Penjaga Senja tersenyum: coba lagi besok senja. "
+         : "Nyawamu habis sebelum fajar kartu tiba. Sang Penjaga Senja menanti tantangan berikutnya. ") +
+    "Skor akhir: Kamu " + scoreYou + " — " + scoreAi + " Lawan, nyawa tersisa " + Math.max(lives,0) + ".";
+  document.getElementById("endScreen").classList.remove("hidden");
+}
+document.getElementById("startBtn").addEventListener("click", () => {
+  document.getElementById("titleScreen").classList.add("hidden");
+  newMatch();
+});
+document.getElementById("againBtn").addEventListener("click", () => {
+  document.getElementById("endScreen").classList.add("hidden");
+  newMatch();
+});
+document.addEventListener("keydown", (e) => {
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 5) playCard(n - 1);
+});
+
+// Mode screenshot deterministik
+const shot = params.get("shot");
+newMatch();
+if (shot === "play" || shot === "end"){
+  document.getElementById("titleScreen").classList.add("hidden");
+  // Simulasikan dua ronde sudah lewat, ronde ketiga sedang di meja.
+  scoreYou = 2; scoreAi = 1; lives = 2; round = 3;
+  const you = player.splice(0,1)[0];
+  const aiCard = ai.splice(0,1)[0];
+  player.splice(0,1); ai.splice(0,1);
+  setSlots(you, aiCard, you.value > aiCard.value, aiCard.value > you.value);
+  setLog(you.value >= aiCard.value
+    ? "🎉 " + you.rank + you.suit + " mengalahkan " + aiCard.rank + aiCard.suit + " — ronde ini milikmu!"
+    : "💥 " + aiCard.rank + aiCard.suit + " lawan lebih tinggi dari " + you.rank + you.suit + " — nyawa berkurang!");
+  render();
+  if (shot === "end"){ scoreYou = 3; scoreAi = 1; lives = 2; round = 5; endMatch(); }
+}
+</script>
+</body>
+</html>
